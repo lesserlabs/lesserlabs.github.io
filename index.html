@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lesser Labs — Test Site</title>
+    <style>
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            color: white;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .container {
+            text-align: center;
+            padding: 2rem;
+            max-width: 800px;
+        }
+        h1 {
+            font-size: 4rem;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(to right, #60a5fa, #a78bfa);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+        .subtitle {
+            font-size: 1.5rem;
+            color: #94a3b8;
+            margin-bottom: 2rem;
+        }
+        .status {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 1rem;
+            padding: 2rem;
+            backdrop-filter: blur(10px);
+        }
+        .status-item {
+            margin: 1rem 0;
+            padding: 0.5rem;
+        }
+        .status-item span {
+            color: #4ade80;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Lesser Labs</h1>
+        <p class="subtitle">Test Site</p>
+        <div class="status">
+            <div class="status-item">⚙️ System: <span>Online</span></div>
+            <div class="status-item">🤖 Mariobot: <span>Operational</span></div>
+            <div class="status-item">📧 Email: <span>Connected</span></div>
+            <div class="status-item">💻 Avatar: <span>Listening</span></div>
+            <div class="status-item" style="margin-top: 2rem; color: #64748b;">
+                Site created by Mariobot
+            </div>
+        </div>
+    </div>
+</body>
+</html>
