@@ -1,67 +1,281 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Lesser Labs — Test Site</title>
-    <style>
-        body {
-            margin: 0;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
-            color: white;
-            height: 100vh;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-        .container {
-            text-align: center;
-            padding: 2rem;
-            max-width: 800px;
-        }
-        h1 {
-            font-size: 4rem;
-            margin-bottom: 0.5rem;
-            background: linear-gradient(to right, #60a5fa, #a78bfa);
-            -webkit-background-clip: text;
-            background-clip: text;
-            color: transparent;
-        }
-        .subtitle {
-            font-size: 1.5rem;
-            color: #94a3b8;
-            margin-bottom: 2rem;
-        }
-        .status {
-            background: rgba(255, 255, 255, 0.1);
-            border-radius: 1rem;
-            padding: 2rem;
-            backdrop-filter: blur(10px);
-        }
-        .status-item {
-            margin: 1rem 0;
-            padding: 0.5rem;
-        }
-        .status-item span {
-            color: #4ade80;
-            font-weight: bold;
-        }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lesser Labs — Psychedelic Demo</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  background: #000;
+  overflow: hidden;
+  cursor: crosshair;
+  font-family: 'Courier New', monospace;
+}
+canvas {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+}
+#info {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  color: rgba(255,255,255,0.6);
+  font-size: 14px;
+  text-align: center;
+  pointer-events: none;
+  text-shadow: 0 0 10px rgba(255,255,255,0.3);
+  z-index: 10;
+}
+#controls {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  z-index: 10;
+}
+.mode-btn {
+  background: rgba(0,0,0,0.5);
+  border: 1px solid rgba(255,255,255,0.2);
+  color: white;
+  padding: 10px 20px;
+  cursor: pointer;
+  font-family: 'Courier New', monospace;
+  font-size: 12px;
+  transition: all 0.3s;
+  backdrop-filter: blur(10px);
+}
+.mode-btn:hover {
+  background: rgba(255,255,255,0.2);
+  border-color: rgba(255,255,255,0.5);
+}
+.mode-btn.active {
+  background: rgba(128,0,255,0.5);
+  border-color: rgba(128,0,255,0.8);
+  box-shadow: 0 0 15px rgba(128,0,255,0.5);
+}
+</style>
 </head>
 <body>
-    <div class="container">
-        <h1>Lesser Labs</h1>
-        <p class="subtitle">Test Site</p>
-        <div class="status">
-            <div class="status-item">⚙️ System: <span>Online</span></div>
-            <div class="status-item">🤖 Mariobot: <span>Operational</span></div>
-            <div class="status-item">📧 Email: <span>Connected</span></div>
-            <div class="status-item">💻 Avatar: <span>Listening</span></div>
-            <div class="status-item" style="margin-top: 2rem; color: #64748b;">
-                Site created by Mariobot
-            </div>
-        </div>
-    </div>
+<canvas id="canvas"></canvas>
+<div id="info">Click and drag to create particles • Scroll to zoom • Right-click to change mode</div>
+<div id="controls">
+  <button class="mode-btn active" data-mode="0">✦ Tunnels</button>
+  <button class="mode-btn" data-mode="1">✧ Fireflies</button>
+  <button class="mode-btn" data-mode="2">◈ Matrix</button>
+  <button class="mode-btn" data-mode="3">❋ Fractals</button>
+</div>
+<script>
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+let width, height, centerX, centerY;
+let mode = 0;
+let time = 0;
+let mouse = { x: 0, y: 0, down: false };
+let particles = [];
+let hueBase = 0;
+
+function resize() {
+  width = canvas.width = window.innerWidth;
+  height = canvas.height = window.innerHeight;
+  centerX = width / 2;
+  centerY = height / 2;
+}
+resize();
+window.addEventListener('resize', resize);
+
+// Mode switching
+document.querySelectorAll('.mode-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    mode = parseInt(btn.dataset.mode);
+  });
+});
+canvas.addEventListener('contextmenu', e => {
+  e.preventDefault();
+  mode = (mode + 1) % 4;
+  document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+  document.querySelector(`[data-mode="${mode}"]`).classList.add('active');
+});
+
+// Mouse events
+canvas.addEventListener('mousedown', e => {
+  mouse.down = true;
+  mouse.x = e.clientX;
+  mouse.y = e.clientY;
+  spawnParticles(mouse.x, mouse.y, 10);
+});
+canvas.addEventListener('mousemove', e => {
+  mouse.x = e.clientX;
+  mouse.y = e.clientY;
+  if (mouse.down) spawnParticles(mouse.x, mouse.y, 3);
+});
+canvas.addEventListener('mouseup', () => mouse.down = false);
+
+function spawnParticles(x, y, count) {
+  for (let i = 0; i < count; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const speed = 1 + Math.random() * 3;
+    particles.push({
+      x, y,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+      life: 1,
+      decay: 0.005 + Math.random() * 0.01,
+      size: 2 + Math.random() * 4,
+      hue: hueBase + Math.random() * 120
+    });
+  }
+}
+
+// Mode 0: Hypnotic Tunnels
+function drawTunnels() {
+  for (let i = 0; i < 20; i++) {
+    const radius = (i * 30 + time * 2) % Math.max(width, height);
+    const alpha = 0.3 + Math.sin(time * 0.01 + i * 0.5) * 0.2;
+    ctx.beginPath();
+    ctx.arc(centerX + Math.sin(time * 0.005) * 50,
+            centerY + Math.cos(time * 0.005) * 50,
+            radius, 0, Math.PI * 2);
+    ctx.strokeStyle = `hsla(${(i * 18 + hueBase) % 360}, 100%, 50%, ${alpha})`;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  }
+}
+
+// Mode 1: Fireflies
+function drawFireflies() {
+  for (let i = 0; i < 100; i++) {
+    const x = (Math.sin(time * 0.01 + i * 7.3) * 0.5 + 0.5) * width;
+    const y = (Math.cos(time * 0.008 + i * 5.7) * 0.5 + 0.5) * height;
+    const size = 2 + Math.sin(time * 0.02 + i * 3.1) * 1.5;
+    const alpha = 0.5 + Math.sin(time * 0.015 + i * 2.9) * 0.3;
+    
+    ctx.beginPath();
+    ctx.arc(x, y, size, 0, Math.PI * 2);
+    ctx.fillStyle = `hsla(${(i * 3.6 + hueBase) % 360}, 100%, 70%, ${alpha})`;
+    ctx.fill();
+    
+    // Glow
+    ctx.beginPath();
+    ctx.arc(x, y, size * 3, 0, Math.PI * 2);
+    ctx.fillStyle = `hsla(${(i * 3.6 + hueBase) % 360}, 100%, 70%, ${alpha * 0.2})`;
+    ctx.fill();
+  }
+}
+
+// Mode 2: Digital Rain
+function drawMatrix() {
+  const fontSize = 14;
+  const columns = Math.floor(width / fontSize);
+  
+  for (let i = 0; i < columns; i++) {
+    const x = i * fontSize;
+    const speed = 0.5 + Math.random() * 0.5;
+    const y = (time * speed * 2 + i * 73) % (height + 20);
+    
+    const char = String.fromCharCode(0x30A0 + Math.random() * 96);
+    const alpha = Math.random() * 0.8 + 0.2;
+    const hue = 120 + Math.random() * 30;
+    
+    ctx.font = `${fontSize}px monospace`;
+    ctx.fillStyle = `hsla(${hue}, 100%, 50%, ${alpha})`;
+    ctx.fillText(char, x, y);
+    
+    // Trailing effect
+    ctx.fillStyle = `hsla(${hue}, 100%, 50%, ${alpha * 0.3})`;
+    ctx.fillText(char, x, y - fontSize);
+  }
+}
+
+// Mode 3: Fractal Trees
+function drawFractal(x, y, angle, length, depth) {
+  if (depth === 0 || length < 2) return;
+  
+  const endX = x + Math.cos(angle) * length;
+  const endY = y + Math.sin(angle) * length;
+  
+  const hue = (hueBase + depth * 30 + time * 0.5) % 360;
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  ctx.lineTo(endX, endY);
+  ctx.strokeStyle = `hsla(${hue}, 100%, 50%, ${depth / 10})`;
+  ctx.lineWidth = depth;
+  ctx.stroke();
+  
+  const spread = 0.5 + Math.sin(time * 0.01) * 0.3;
+  drawFractal(endX, endY, angle - spread, length * 0.7, depth - 1);
+  drawFractal(endX, endY, angle + spread, length * 0.7, depth - 1);
+  
+  if (depth === 3) {
+    // Add a glowing orb at the tip
+    const orbSize = 3 + Math.sin(time * 0.02) * 1;
+    ctx.beginPath();
+    ctx.arc(endX, endY, orbSize, 0, Math.PI * 2);
+    ctx.fillStyle = `hsla(${hue}, 100%, 70%, 0.8)`;
+    ctx.fill();
+  }
+}
+
+// Main render loop
+function render() {
+  // Fade effect
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.1)';
+  ctx.fillRect(0, 0, width, height);
+  
+  time++;
+  hueBase = (hueBase + 0.3) % 360;
+  
+  // Update and draw particles
+  particles = particles.filter(p => {
+    p.x += p.vx;
+    p.y += p.vy;
+    p.life -= p.decay;
+    
+    if (p.life <= 0) return false;
+    
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.size * p.life, 0, Math.PI * 2);
+    ctx.fillStyle = `hsla(${p.hue + time}, 100%, 50%, ${p.life})`;
+    ctx.fill();
+    
+    // Glow
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.size * p.life * 2, 0, Math.PI * 2);
+    ctx.fillStyle = `hsla(${p.hue + time}, 100%, 50%, ${p.life * 0.3})`;
+    ctx.fill();
+    
+    return true;
+  });
+  
+  // Mode-specific rendering
+  switch (mode) {
+    case 0: drawTunnels(); break;
+    case 1: drawFireflies(); break;
+    case 2: drawMatrix(); break;
+    case 3:
+      // Clear partially for fractal effect
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.2)';
+      ctx.fillRect(0, 0, width, height);
+      for (let i = 0; i < 5; i++) {
+        const angle = (time * 0.01 + i * Math.PI * 2 / 5) % (Math.PI * 2);
+        drawFractal(centerX, centerY, angle, 100 + Math.sin(time * 0.005 + i) * 20, 8);
+      }
+      break;
+  }
+  
+  requestAnimationFrame(render);
+}
+
+// Start
+render();
+</script>
 </body>
 </html>
